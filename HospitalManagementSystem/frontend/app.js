@@ -1,0 +1,11 @@
+const API='http://localhost:8080/api';
+function show(id){document.querySelectorAll('main section').forEach(s=>s.hidden=true);document.getElementById(id).hidden=false;refresh();}
+async function req(path,options={}){const r=await fetch(API+path,{headers:{'Content-Type':'application/json'},...options});if(!r.ok)throw new Error(await r.text());return r.status===204?null:r.json();}
+function table(items){if(!items.length)return '<p>No records found.</p>';return '<table><tbody>'+Object.entries(items[0]).filter(([k])=>!['department','patient','doctor','appointment'].includes(k)).map(([k])=>'<th>'+k+'</th>').join('')+'</tbody>'+items.map(x=>'<tr>'+Object.entries(x).filter(([k])=>!['department','patient','doctor','appointment'].includes(k)).map(([k,v])=>'<td>'+((v??''))+'</td>').join('')+'</tr>').join('')+'</table>';}
+async function refresh(){try{let [p,d,a,de]=await Promise.all([req('/patients'),req('/doctors'),req('/appointments'),req('/departments')]);patientCount.textContent=p.length;doctorCount.textContent=d.length;appointmentCount.textContent=a.length;patientList.innerHTML=table(p);doctorList.innerHTML=table(d);appointmentList.innerHTML=table(a);departmentList.innerHTML=table(de);}catch(e){console.error(e);}}
+async function submit(path,obj,e){e.preventDefault();try{await req(path,{method:'POST',body:JSON.stringify(obj)});e.target.reset();refresh();alert('Saved successfully');}catch(err){alert(err.message);}}
+function savePatient(e){submit('/patients',{patientName:pname.value,email:pemail.value,phone:pphone.value,dateOfBirth:pdob.value||null,gender:pgender.value,bloodGroup:pblood.value,address:paddress.value},e)}
+function saveDoctor(e){submit('/doctors',{doctorName:dname.value,email:demail.value,phone:dphone.value,specialization:dspec.value,qualification:dqual.value,consultationFee:Number(dfee.value||0),department:{departmentId:Number(ddept.value)},availabilityStatus:'AVAILABLE'},e)}
+function saveDepartment(e){submit('/departments',{departmentName:deptname.value,description:deptdesc.value,floorNumber:Number(deptfloor.value||0),departmentStatus:'ACTIVE'},e)}
+function saveAppointment(e){submit('/appointments',{patient:{patientId:Number(apatient.value)},doctor:{doctorId:Number(adoctor.value)},appointmentDate:adate.value,appointmentTime:atime.value+':00',reason:areason.value,status:'BOOKED'},e)}
+refresh();
